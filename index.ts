@@ -198,8 +198,26 @@ async function getWindowsInWorkspace(workspace: string): Promise<
 	return await $`aerospace list-windows --workspace ${workspace} --json --format "%{window-id} %{app-name} %{window-title} %{app-bundle-id}"`.json();
 }
 
-async function joinItemWithPreviousWindow(windowId: string) {
+function layoutForOrientation(orientation: Orientation): WorkspaceLayout {
+	switch (orientation) {
+		case "horizontal":
+			return "h_tiles";
+		case "vertical":
+			return "v_tiles";
+		default:
+			return "tiles";
+	}
+}
+
+async function joinItemWithPreviousWindow(
+	windowId: string,
+	orientation?: Orientation,
+) {
 	await $`aerospace join-with --window-id ${windowId} left`.nothrow();
+	if (orientation) {
+		const layoutName = layoutForOrientation(orientation);
+		await $`aerospace layout ${layoutName} --window-id ${windowId}`.nothrow();
+	}
 }
 
 async function focusWindow(windowId: string) {
@@ -415,7 +433,11 @@ async function traverseTreeMove(tree: LayoutItem[], depth = 0) {
 	}
 }
 
-async function traverseTreeReposition(tree: LayoutItem[], depth = 0) {
+async function traverseTreeReposition(
+	tree: LayoutItem[],
+	depth = 0,
+	parent: LayoutGroup | null = null,
+) {
 	for await (const [i, item] of tree.entries()) {
 		if (depth === 0 && i === 0) {
 			// set workspace layout after moving first window
@@ -423,17 +445,22 @@ async function traverseTreeReposition(tree: LayoutItem[], depth = 0) {
 			await setWorkspaceLayout(layout.workspace, layout.layout);
 		}
 		if ("bundleId" in item) {
+			const parentOrientation = parent?.orientation;
+			const windowId = await getWindowId(item.bundleId);
+			if (windowId && i === 0 && parentOrientation) {
+				const layoutName = layoutForOrientation(parentOrientation);
+				await $`aerospace layout ${layoutName} --window-id ${windowId}`.nothrow();
+			}
 			if (depth > 0 && i > 0) {
 				// subsequent windows in a group should be joined with the previous window
-				const windowId = await getWindowId(item.bundleId);
 				if (windowId) {
 					await focusWindow(windowId);
-					await joinItemWithPreviousWindow(windowId);
+					await joinItemWithPreviousWindow(windowId, parentOrientation);
 				}
 			}
 		} else if ("windows" in item) {
 			console.log("section:", item.orientation, "depth:", depth);
-			await traverseTreeReposition(item.windows, depth + 1);
+			await traverseTreeReposition(item.windows, depth + 1, item);
 		}
 	}
 }
