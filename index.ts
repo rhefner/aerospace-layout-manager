@@ -201,11 +201,11 @@ async function getWindowsInWorkspace(workspace: string): Promise<
 function layoutForOrientation(orientation: Orientation): WorkspaceLayout {
 	switch (orientation) {
 		case "horizontal":
-			return "h_tiles";
+			return "horizontal";
 		case "vertical":
-			return "v_tiles";
+			return "vertical";
 		default:
-			return "tiles";
+			return layout.layout;
 	}
 }
 
@@ -214,10 +214,10 @@ async function joinItemWithPreviousWindow(
 	orientation?: Orientation,
 ) {
 	await $`aerospace join-with --window-id ${windowId} left`.nothrow();
-	if (orientation) {
-		const layoutName = layoutForOrientation(orientation);
-		await $`aerospace layout ${layoutName} --window-id ${windowId}`.nothrow();
-	}
+		if (orientation) {
+			const layoutName = layoutForOrientation(orientation);
+			await $`aerospace layout ${layoutName}`.nothrow();
+		}
 }
 
 async function focusWindow(windowId: string) {
@@ -447,10 +447,10 @@ async function traverseTreeReposition(
 		if ("bundleId" in item) {
 			const parentOrientation = parent?.orientation;
 			const windowId = await getWindowId(item.bundleId);
-			if (windowId && i === 0 && parentOrientation) {
-				const layoutName = layoutForOrientation(parentOrientation);
-				await $`aerospace layout ${layoutName} --window-id ${windowId}`.nothrow();
-			}
+				if (windowId && i === 0 && parentOrientation) {
+					const layoutName = layoutForOrientation(parentOrientation);
+					await $`aerospace layout ${layoutName}`.nothrow();
+				}
 			if (depth > 0 && i > 0) {
 				// subsequent windows in a group should be joined with the previous window
 				if (windowId) {
