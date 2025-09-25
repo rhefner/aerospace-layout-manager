@@ -201,11 +201,22 @@ async function getWindowsInWorkspace(workspace: string): Promise<
 function layoutForOrientation(orientation: Orientation): WorkspaceLayout {
 	switch (orientation) {
 		case "horizontal":
-			return "horizontal";
+			return "h_tiles";
 		case "vertical":
-			return "vertical";
+			return "v_tiles";
 		default:
 			return layout.layout;
+	}
+}
+
+function joinDirectionFor(orientation?: Orientation) {
+	switch (orientation) {
+		case "vertical":
+			return "down";
+		case "horizontal":
+			return "right";
+		default:
+			return "right";
 	}
 }
 
@@ -213,11 +224,8 @@ async function joinItemWithPreviousWindow(
 	windowId: string,
 	orientation?: Orientation,
 ) {
-	await $`aerospace join-with --window-id ${windowId} left`.nothrow();
-		if (orientation) {
-			const layoutName = layoutForOrientation(orientation);
-			await $`aerospace layout ${layoutName}`.nothrow();
-		}
+	const direction = joinDirectionFor(orientation);
+	await $`aerospace join-with --window-id ${windowId} ${direction}`.nothrow();
 }
 
 async function focusWindow(windowId: string) {
